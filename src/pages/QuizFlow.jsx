@@ -46,33 +46,41 @@ const questions = [
     {
         id: 1,
         question: "When faced with a challenging goal, my first instinct is to...",
-        extremeF: "Wait for total inspiration and let flow dictate actions",
-        extremeM: "Map out highly structured strategies and execute intensely"
+        options: [
+            { text: "Map out highly structured strategies and execute intensely", type: "M" },
+            { text: "Wait for total inspiration and let flow dictate actions", type: "F" }
+        ]
     },
     {
         id: 2,
         question: "How do you primarily approach money and wealth mapping?",
-        extremeF: "An energy that flows to me effortlessly through pure alignment",
-        extremeM: "A concrete tool I earn through logic, structure, and intense work"
+        options: [
+            { text: "A concrete tool I earn through logic, structure, and intense work", type: "M" },
+            { text: "An energy that flows to me effortlessly through pure alignment", type: "F" }
+        ]
     },
     {
         id: 3,
         question: "When things aren't working out, you usually struggle more with...",
-        extremeF: "Procrastinating, detaching, and waiting for the 'vibe' to be right",
-        extremeM: "Overworking, burning out, and trying to brute-force the outcome"
+        options: [
+            { text: "Overworking, burning out, and trying to brute-force the outcome", type: "M" },
+            { text: "Procrastinating, detaching, and waiting for the 'vibe' to be right", type: "F" }
+        ]
     },
     {
         id: 4,
         question: "How do you define a 'successful' timeline?",
-        extremeF: "Achieving deep emotional resonance and expansive lifestyle flow",
-        extremeM: "Hitting hard metrics and concrete achievements by strict target dates"
+        options: [
+            { text: "Hitting hard metrics and concrete achievements by strict target dates", type: "M" },
+            { text: "Achieving deep emotional resonance and expansive lifestyle flow", type: "F" }
+        ]
     }
 ];
 
 export default function QuizFlow() {
     const navigate = useNavigate();
     const [currentStep, setCurrentStep] = useState(0); 
-    const [answers, setAnswers] = useState({ 0: 50, 1: 50, 2: 50, 3: 50 }); // 0 = F, 100 = M
+    const [answers, setAnswers] = useState({}); // {0: 'M', 1: 'F', etc}
     
     // Lead Form State
     const [form, setForm] = useState({ name: '', email: '', phone: '' });
@@ -80,7 +88,9 @@ export default function QuizFlow() {
     const [terminalLine, setTerminalLine] = useState(0);
 
     // Calculate background resonance based on current answers
-    const currentMScore = Object.values(answers).reduce((acc, val) => acc + val, 0) / (Object.keys(answers).length * 100);
+    const mCount = Object.values(answers).filter(val => val === 'M').length;
+    const totalAnswered = Object.keys(answers).length;
+    const currentMScore = totalAnswered === 0 ? 0.5 : mCount / totalAnswered;
     
     // Smooth env shifting
     useEffect(() => {
@@ -89,7 +99,7 @@ export default function QuizFlow() {
         if(bgShift) {
             bgShift.style.background = `radial-gradient(circle at center, rgba(${Math.floor(currentMScore * 100)}, 20, ${Math.floor((1 - currentMScore) * 100)}, 0.05), transparent 60%)`;
         }
-    }, [answers]);
+    }, [answers, currentMScore]);
 
     useEffect(() => {
         gsap.fromTo('.quiz-anim',
@@ -114,39 +124,31 @@ export default function QuizFlow() {
         }
     }, [isAnalyzing]);
 
-    const handleSliderChange = (val) => {
-        setAnswers(prev => ({ ...prev, [currentStep]: parseInt(val) }));
-    };
-
-    const confirmAnswerAndProceed = () => {
+    const handleOptionSelect = (type) => {
         playSubtleThud();
-        if (currentStep < questions.length) {
-            setTimeout(() => {
-                setCurrentStep(prev => prev + 1);
-            }, 200);
-        }
+        setAnswers(prev => ({ ...prev, [currentStep]: type }));
+        setTimeout(() => {
+            setCurrentStep(prev => prev + 1);
+        }, 400); // slight delay for feel
     };
 
     const handleFormSubmit = (e) => {
         e.preventDefault();
         playChime();
         
-        let mTotal = 0;
-        let fTotal = 0;
-        Object.values(answers).forEach(val => {
-            mTotal += (val / 100);
-            fTotal += ((100 - val) / 100);
-        });
+        const counts = { M: 0, F: 0 };
+        Object.values(answers).forEach(val => counts[val]++);
         
         let resultType = 'BALANCED';
-        if (mTotal > 2.5) resultType = 'MASCULINE';
-        if (fTotal > 2.5) resultType = 'FEMININE';
+        if (counts.M > 2) resultType = 'MASCULINE';
+        if (counts.F > 2) resultType = 'FEMININE';
 
         localStorage.setItem('duality_result', resultType);
         localStorage.setItem('duality_user', form.name);
+        
         // Normalize out of 4 for the results page visualizer
-        localStorage.setItem('duality_m_score', mTotal * (4 / (mTotal+fTotal)));
-        localStorage.setItem('duality_f_score', fTotal * (4 / (mTotal+fTotal)));
+        localStorage.setItem('duality_m_score', counts.M);
+        localStorage.setItem('duality_f_score', counts.F);
 
         setIsAnalyzing(true);
         setTimeout(() => {
@@ -167,10 +169,10 @@ export default function QuizFlow() {
                          <div className="absolute inset-8 border border-white/40 rounded-full animate-[spin_6s_linear_infinite]"></div>
                     </div>
                     
-                    <div className="bg-background-darker border border-primary/20 p-6 font-mono text-left text-xs uppercase tracking-widest text-primary h-32 overflow-hidden relative shadow-[0_0_30px_rgba(234,194,122,0.1)]">
+                    <div className="bg-background-darker border border-primary/20 p-6 font-mono text-left text-xs uppercase tracking-widest text-primary h-[200px] overflow-hidden relative shadow-[0_0_30px_rgba(234,194,122,0.1)]">
                          <div className="absolute top-0 left-0 w-1 h-full bg-primary animate-pulse"></div>
                          {["> INITIATING DIAGNOSTIC CORE...", "> SCANNING QUANTUM SIGNATURE...", "> ISOLATING SUBCONSCIOUS STRUCTURAL RATIO...", "> MAPPING MASCULINE/FEMININE VECTORS...", "> COMPILING FINAL PROTOCOL..."].map((line, idx) => (
-                             <p key={idx} className={`mb-2 transition-opacity duration-300 ${idx <= terminalLine ? 'opacity-100' : 'opacity-0'}`}>
+                             <p key={idx} className={`mb-3 transition-opacity duration-300 ${idx <= terminalLine ? 'opacity-100' : 'opacity-0'}`}>
                                  {line}
                              </p>
                          ))}
@@ -245,42 +247,33 @@ export default function QuizFlow() {
                     </h2>
                 </div>
 
-                <div className="w-full max-w-2xl mx-auto bg-background-darker p-8 border border-primary/20 shadow-2xl relative">
-                    {/* Draggable Diagnostic Slider */}
-                    <div className="relative pt-6 pb-2">
-                        <input 
-                            type="range" 
-                            min="0" max="100" 
-                            value={answers[currentStep]} 
-                            onChange={(e) => { handleSliderChange(e.target.value); playSubtleThud(); }}
-                            onMouseUp={playSubtleThud}
-                            onTouchEnd={playSubtleThud}
-                            className="w-full h-1 bg-primary/20 rounded-lg appearance-none cursor-pointer focus:outline-none"
-                            style={{
-                                background: `linear-gradient(to right, rgba(234,194,122,0.8) ${answers[currentStep]}%, rgba(234,194,122,0.1) ${answers[currentStep]}%)`
-                            }}
-                        />
-                        {/* Custom range thumb styling is handled with CSS, but standard styling looks fine mostly */}
-                        
-                        <div className="flex justify-between items-start mt-8">
-                            <span className="text-secondary/70 text-xs md:text-sm w-1/3 text-left font-sans italic opacity-80">{q.extremeF}</span>
-                            <div className="text-primary font-mono text-[10px] uppercase tracking-widest border border-primary/30 px-3 py-1 bg-background/50 rounded-full mx-4">
-                                Calibrating Map
+                <div className="grid md:grid-cols-2 gap-6 w-full">
+                    {q.options.map((opt, i) => (
+                        <button 
+                            key={i}
+                            onClick={() => handleOptionSelect(opt.type)}
+                            className="group relative bg-background-darker border border-primary/20 hover:border-primary p-10 md:p-12 text-left transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(20,15,10,0.8)] overflow-hidden"
+                        >
+                            {/* Option hover glow effect */}
+                            <div className="absolute inset-0 bg-primary opacity-0 group-hover:opacity-5 transition-opacity duration-500 ease-out pointer-events-none"></div>
+                            <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent scale-x-0 group-hover:scale-x-100 transition-transform duration-700"></div>
+                            
+                            <div className="flex flex-col gap-6 relative z-10">
+                                <div className={`w-12 h-12 rounded-full border flex items-center justify-center transition-colors ${answers[currentStep] === opt.type ? 'border-primary bg-primary/20' : 'border-primary/30 group-hover:border-primary group-hover:bg-primary/10'}`}>
+                                    <span className="text-primary font-serif text-xl">{i === 0 ? 'A' : 'B'}</span>
+                                </div>
+                                <span className="text-secondary/90 text-base md:text-lg leading-relaxed font-sans block">{opt.text}</span>
                             </div>
-                            <span className="text-secondary/70 text-xs md:text-sm w-1/3 text-right font-sans italic opacity-80">{q.extremeM}</span>
-                        </div>
-                    </div>
+                        </button>
+                    ))}
                 </div>
 
                 <div className="mt-16 flex justify-center relative z-20 gap-8">
                      {currentStep > 0 && (
                         <button onClick={() => { setCurrentStep(prev => prev - 1); playSubtleThud(); }} className="text-secondary/40 hover:text-primary transition-colors flex items-center gap-2 text-xs uppercase tracking-widest font-mono py-4 px-6 border border-transparent hover:border-primary/20 bg-background-darker">
-                            <ArrowLeft className="w-4 h-4" /> Resync
+                            <ArrowLeft className="w-4 h-4" /> Go Back
                         </button>
                     )}
-                    <button onClick={confirmAnswerAndProceed} className="bg-primary text-background-darker font-bold uppercase tracking-widest py-4 px-10 hover:bg-white transition-all shadow-[0_0_15px_rgba(234,194,122,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)] flex items-center gap-3">
-                        {currentStep === questions.length - 1 ? 'Process Diagnostic' : 'Establish Alignment'} <ArrowRight className="w-4 h-4"/>
-                    </button>
                 </div>
             </div>
         </main>
